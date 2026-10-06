@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="lab_box">
+    <static>true</static>
+    <link name="box">
+      <collision name="collision">
+        <geometry><box><size>0.35 0.35 0.6</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <geometry><box><size>0.35 0.35 0.6</size></box></geometry>
+        <material><ambient>1 0.04 0.04 1</ambient><diffuse>1 0.04 0.04 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

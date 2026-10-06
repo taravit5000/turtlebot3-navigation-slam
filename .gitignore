@@ -69,3 +69,9 @@ Testing/
 .cache/
 /main
 .vscode/
+__pycache__/
+*.py[cod]
+
+# Local experiment recordings, generated maps, screenshots and report files
+/lab1_evidence/
+/lab1_report/
