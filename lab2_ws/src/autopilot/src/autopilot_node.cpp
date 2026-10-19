@@ -1,4 +1,6 @@
 #include <cmath>
+#include <chrono>
+#include <rcl_interfaces/msg/set_parameters_result.hpp>
 
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
@@ -9,23 +11,40 @@ class AutoPilot : public rclcpp::Node
 public:
     AutoPilot() : Node("autopilot")
     {
-        // Subscriber to /scan
         scan_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
             "/scan", rclcpp::SensorDataQoS(),
             std::bind(&AutoPilot::scan_callback, this, std::placeholders::_1));
 
-        // Publisher to /cmd_vel
         cmd_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 10);
 
-        // Tuning parameters (default values below). Change them while the robot runs:
-        //   ros2 param set /autopilot scan_angle 40
-        //   ros2 param set /autopilot obstacle_distance 0.35
-        //   ros2 param set /autopilot forward_speed 0.15
-        //   ros2 param set /autopilot turn_speed 0.8
-        this->declare_parameter("scan_angle", 20);           // IV: 0, 20, 40 degrees each side
-        this->declare_parameter("obstacle_distance", 0.3);   // metres
-        this->declare_parameter("forward_speed", 0.05);       // m/s (Burger max 0.22 m/s)
+        this->declare_parameter("scan_angle", 20);           // half-angle in degrees
+        this->declare_parameter("obstacle_distance", 0.5);   // metres
+        this->declare_parameter("forward_speed", 0.1);       // m/s (Burger max 0.22 m/s)
         this->declare_parameter("turn_speed", 0.3);          // rad/s (Burger max 2.84 rad/s)
+        this->declare_parameter("enabled", true);
+        parameter_callback_ = add_on_set_parameters_callback(
+            [](const std::vector<rclcpp::Parameter> & params) {
+                rcl_interfaces::msg::SetParametersResult result;
+                result.successful = true;
+                for (const auto & p : params) {
+                    if (p.get_name() == "scan_angle") {
+                        result.successful = p.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER &&
+                            p.as_int() > 0 && p.as_int() <= 180;
+                    } else if (p.get_name() == "forward_speed" || p.get_name() == "turn_speed" ||
+                               p.get_name() == "obstacle_distance") {
+                        result.successful = p.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE &&
+                            std::isfinite(p.as_double()) && p.as_double() > 0;
+                    }
+                    if (!result.successful) { result.reason = "Invalid positive speed/distance or angle (1..180)"; break; }
+                }
+                return result;
+            });
+        watchdog_ = create_wall_timer(std::chrono::milliseconds(100), [this]() {
+            if (!get_parameter("enabled").as_bool() ||
+                (std::chrono::steady_clock::now() - last_scan_) > std::chrono::seconds(1)) {
+                cmd_pub_->publish(geometry_msgs::msg::Twist());
+            }
+        });
     }
 
 private:
@@ -33,38 +52,47 @@ private:
     {
         auto cmd_msg = geometry_msgs::msg::Twist();
 
-        // Read the parameters on every scan, so "ros2 param set" works immediately
         const int SCAN_ANGLE = this->get_parameter("scan_angle").as_int();
         const double OBSTACLE_DISTANCE = this->get_parameter("obstacle_distance").as_double();
         const double FORWARD_SPEED = this->get_parameter("forward_speed").as_double();
         const double TURN_SPEED = this->get_parameter("turn_speed").as_double();
 
-        // Index 0 is straight ahead; index i is i degrees to the LEFT,
-        // index (size - i) is i degrees to the RIGHT.
-        int size = msg->ranges.size();
-        bool isObstacleDetectedL = false;
-        bool isObstacleDetectedR = false;
-        float minL = msg->range_max;  // closest valid reading on each side (for printing)
-        float minR = msg->range_max;
-
-        for (int index = 0; index < SCAN_ANGLE && index < size; index++)
-        {
-            float left = msg->ranges[index];
-            float right = msg->ranges[(size - index) % size];  // % size: size - 0 -> index 0
-
-            // 0 or inf means "no reading", so ignore it
-            if (std::isfinite(left) && left > msg->range_min && left < minL) minL = left;
-            if (std::isfinite(right) && right > msg->range_min && right < minR) minR = right;
-
-            if (std::isfinite(left) && left > msg->range_min && left < OBSTACLE_DISTANCE)
-            {
-                isObstacleDetectedL = true;
+        // Normalize scan bearings to [-pi, pi].
+        last_scan_ = std::chrono::steady_clock::now();
+        bool isObstacleDetectedL = false, isObstacleDetectedR = false;
+        float minL = msg->range_max, minR = msg->range_max;
+        const double half_angle = SCAN_ANGLE * std::acos(-1.0) / 180.0;
+        if (!get_parameter("enabled").as_bool() || msg->ranges.empty() ||
+            !std::isfinite(msg->angle_min) || !std::isfinite(msg->angle_increment) ||
+            msg->angle_increment == 0 || !std::isfinite(msg->range_min) ||
+            !std::isfinite(msg->range_max) || msg->range_min < 0 ||
+            msg->range_max <= msg->range_min || SCAN_ANGLE <= 0 || SCAN_ANGLE > 180 ||
+            !std::isfinite(OBSTACLE_DISTANCE) || OBSTACLE_DISTANCE <= 0 ||
+            !std::isfinite(FORWARD_SPEED) || FORWARD_SPEED <= 0 ||
+            !std::isfinite(TURN_SPEED) || TURN_SPEED <= 0) {
+            cmd_pub_->publish(cmd_msg);
+            return;
+        }
+        size_t usable = 0;
+        for (size_t index = 0; index < msg->ranges.size(); ++index) {
+            const double raw = msg->angle_min + index * static_cast<double>(msg->angle_increment);
+            const double angle = std::atan2(std::sin(raw), std::cos(raw));
+            if (std::abs(angle) > half_angle + 1e-6) continue;
+            const float range = msg->ranges[index];
+            // Positive infinity indicates no return.
+            if (std::isinf(range) && range > 0) { ++usable; continue; }
+            if (!std::isfinite(range) || range < msg->range_min || range > msg->range_max) continue;
+            ++usable;
+            if (angle >= -1e-6) {
+                minL = std::min(minL, range);
+                if (range < OBSTACLE_DISTANCE) isObstacleDetectedL = true;
             }
-            if (std::isfinite(right) && right > msg->range_min && right < OBSTACLE_DISTANCE)
-            {
-                isObstacleDetectedR = true;
+            if (angle <= 1e-6) {
+                minR = std::min(minR, range);
+                if (range < OBSTACLE_DISTANCE) isObstacleDetectedR = true;
             }
         }
+        if (usable == 0) { cmd_pub_->publish(cmd_msg); return; }
 
         if (isObstacleDetectedL)
         {
@@ -84,7 +112,6 @@ private:
 
         cmd_pub_->publish(cmd_msg);
 
-        // Real-time status, printed at most every 0.5 s
         const char * action = isObstacleDetectedL ? "SPIN RIGHT" :
                               isObstacleDetectedR ? "SPIN LEFT" : "FORWARD";
         RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 500,
@@ -93,6 +120,9 @@ private:
             SCAN_ANGLE, OBSTACLE_DISTANCE);
     }
 
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameter_callback_;
+    rclcpp::TimerBase::SharedPtr watchdog_;
+    std::chrono::steady_clock::time_point last_scan_ = std::chrono::steady_clock::now();
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_pub_;
 };

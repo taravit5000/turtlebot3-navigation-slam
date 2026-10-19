@@ -75,3 +75,11 @@ __pycache__/
 # Local experiment recordings, generated maps, screenshots and report files
 /lab1_evidence/
 /lab1_report/
+
+# Generated ROS 2 workspace files
+/lab2_ws/install/
+/lab2_ws/log/
+/lab2_ws/src/install/
+/lab2_ws/src/log/
+/lab2_ws/results/
+/lab2_ws/report/
