@@ -72,14 +72,13 @@ Testing/
 __pycache__/
 *.py[cod]
 
-# Local experiment recordings, generated maps, screenshots and report files
+# Local experiment recordings, raw ROS bags and report files
 /lab1_evidence/
 /lab1_report/
+*.db3
+*.bag
+browse.vc.db*
 
 # Generated ROS 2 workspace files
-/lab2_ws/install/
-/lab2_ws/log/
-/lab2_ws/src/install/
-/lab2_ws/src/log/
-/lab2_ws/results/
-/lab2_ws/report/
+/install/
+/log/

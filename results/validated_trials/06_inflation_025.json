@@ -1,0 +1,36 @@
+{
+  "values": {
+    "run": "06_inflation_025_run5",
+    "outcome": "succeeded",
+    "global_inflation_m": 0.25,
+    "local_inflation_m": 1.0,
+    "goal_command_wall_s": 20.416766495000047,
+    "nonzero_command_span_sim_s": 16.199999999999996,
+    "odom_path_m": 3.4061953422962197,
+    "min_valid_scan_m": 0.3729947507381439,
+    "gazebo_start_x_m": -1.99994,
+    "gazebo_start_y_m": -0.500001,
+    "gazebo_end_x_m": 1.40277,
+    "gazebo_end_y_m": -0.5356,
+    "gazebo_goal_error_m": 0.15147287843043053,
+    "last_amcl_goal_error_m_may_be_stale": 0.33340805016968095,
+    "obstacle_inserted": false
+  },
+  "checks": [
+    "action status matches recorded goal log",
+    "global and local inflation verified from parameter dumps",
+    "measured start within 0.01 m of prescribed start",
+    "raw bag hashes match analysis",
+    "last recorded velocity command is zero"
+  ],
+  "gazebo_endpoint_sources": [
+    "lab1_evidence/runs/06_inflation_025_run5/gazebo_pose_20261006_072139_559109842.log",
+    "lab1_evidence/runs/06_inflation_025_run5/gazebo_pose_20261006_072213_607029191.log"
+  ],
+  "definitions": {
+    "gazebo_goal_error_m": "Euclidean XY distance between stopped Gazebo model position and prescribed world goal. Independent of AMCL estimate.",
+    "nonzero_command_span_sim_s": "Last minus first nonzero command timestamp, includes any intervening pauses.",
+    "min_valid_scan_m": "Minimum finite sensor range, not body clearance or proof of zero collisions.",
+    "last_amcl_goal_error_m_may_be_stale": "AMCL may not publish again after the last segment of motion."
+  }
+}

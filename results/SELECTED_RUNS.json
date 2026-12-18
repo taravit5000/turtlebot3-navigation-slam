@@ -1,0 +1,17 @@
+{
+  "setup": "00_setup_run1",
+  "interfaces": "01_interfaces_run1",
+  "spin": "02_spin_run1",
+  "teleoperation": "03_teleop_run2",
+  "teleop_graph": "03_teleop_graph",
+  "mapping_imu_off": "04_slam_off_run1",
+  "mapping_imu_on": "05_slam_on_run2",
+  "inflation_runs": [
+    "06_inflation_025_run5",
+    "06_inflation_035_run4",
+    "06_inflation_055_run2",
+    "06_inflation_100_run2"
+  ],
+  "obstacle": "07_obstacle_run1",
+  "report_created": false
+}

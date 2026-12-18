@@ -5,7 +5,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 
 help_text() {
     cat <<'EOF'
-Usage: bash ~/AdvRobotics/lab1_simulation/lab.sh ACTION [arguments]
+Usage: bash lab1_simulation/lab.sh ACTION [arguments]
 
   check                         Check installed packages, tools and interfaces
   setup                         Show model/domain/network settings (handout 2)

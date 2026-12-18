@@ -3,7 +3,7 @@
 Use three terminals: A runs Gazebo, B runs SLAM or Nav2, C records a bag. Use a fourth terminal for commands. Source the environment in every terminal:
 
 ```bash
-cd ~/AdvRobotics
+cd /path/to/turtlebot3-navigation-slam
 source lab1_simulation/env.sh
 lab check
 ```

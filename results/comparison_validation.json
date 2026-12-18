@@ -1,0 +1,29 @@
+{
+  "selected_inflation_runs": [
+    "06_inflation_025_run5",
+    "06_inflation_035_run4",
+    "06_inflation_055_run2",
+    "06_inflation_100_run2"
+  ],
+  "outcomes": [
+    "succeeded",
+    "succeeded",
+    "succeeded",
+    "succeeded"
+  ],
+  "controller_and_local_costmap_parameters_identical": true,
+  "global_costmap_parameters_identical_except_inflation_radius": true,
+  "same_prescribed_world_start_and_goal": true,
+  "same_map_frame_start_and_goal": true,
+  "same_communication_profile": true,
+  "local_inflation_radius_m": 1.0,
+  "global_inflation_radii_m": [
+    0.25,
+    0.35,
+    0.55,
+    1.0
+  ],
+  "map": "imu_on_run2.yaml",
+  "repetitions_per_setting": 1,
+  "interpretation": "Observed single-trial comparisons; no statistical significance or general performance ranking established."
+}

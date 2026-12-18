@@ -1,0 +1,27 @@
+{
+  "source_pgm": "lab1_evidence/maps/imu_off_run1.pgm",
+  "resolution_m_per_pixel": 0.05,
+  "width_pixels": 125,
+  "height_pixels": 116,
+  "origin_xy_yaw": [
+    -1.23,
+    -2.4,
+    0
+  ],
+  "free_pixels_254": 7891,
+  "unknown_pixels_205": 5698,
+  "occupied_pixels_0": 911,
+  "occupied_components_4_connected_sizes_pixels": [
+    683,
+    27,
+    26,
+    26,
+    26,
+    25,
+    25,
+    25,
+    24,
+    24
+  ],
+  "caution": "Pixel/component counts describe the saved image; they do not establish geometric accuracy or prove zero collisions."
+}
